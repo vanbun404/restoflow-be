@@ -1,9 +1,6 @@
-import {
-  Injectable,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Pool } from 'pg';
+import { Pool, type QueryResultRow } from 'pg';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -30,17 +27,21 @@ export class DatabaseService implements OnModuleDestroy {
       connectionTimeoutMillis: 5000,
     });
 
-    this.pool.on('error', (error) => {
-      console.error('Database error:', error);
+    this.pool.on('error', () => {
+      console.error('Database connection error');
     });
   }
 
   async checkConnection() {
-    const result = await this.pool.query(
+    const result = await this.pool.query<{ current_time: Date }>(
       'SELECT NOW() AS current_time',
     );
 
     return result.rows[0];
+  }
+
+  async query<T extends QueryResultRow>(sql: string, values: unknown[] = []) {
+    return this.pool.query<T>(sql, values);
   }
 
   async onModuleDestroy() {
